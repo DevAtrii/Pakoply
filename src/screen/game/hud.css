@@ -1,0 +1,61 @@
+/* Shared paint for everything drawn over the board. All names start with h- so they cannot meet the rest of the app. */
+
+/* Painted wooden sign with a double line, like the boards on a truck. */
+.h-sign {
+  background: var(--ink-2);
+  border: 0.24em solid #14110f;
+  border-radius: 1em;
+  box-shadow: inset 0 0 0 0.2em var(--marigold), inset 0 0 0 0.42em var(--vermilion), 0 0.4em 0 #081514;
+}
+/* Big painted word: cream face, red side, black drop. */
+.h-word {
+  font: 400 4em/1 var(--display);
+  color: var(--cream);
+  letter-spacing: 0.01em;
+  /* The side of the letters first, then an ink line all around so they stay readable on any board. */
+  text-shadow: 0 0.035em 0 var(--side, var(--vermilion)), 0 0.07em 0 var(--side, var(--vermilion)), 0.045em 0 0 #14110f, -0.045em 0 0 #14110f, 0 -0.045em 0 #14110f, 0.032em -0.032em 0 #14110f, -0.032em -0.032em 0 #14110f, 0.045em 0.07em 0 #14110f, -0.045em 0.07em 0 #14110f, 0.03em 0.13em 0 #14110f, -0.03em 0.13em 0 #14110f, 0 0.14em 0 #14110f;
+  white-space: nowrap;
+}
+.h-gold { color: #ffd34d; }
+.h-money { font-variant-numeric: tabular-nums; }
+
+/* A row of bulbs along the top and bottom of a wide band. */
+.h-bulbs { position: relative; }
+.h-bulbs::before, .h-bulbs::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0.9em;
+  background: radial-gradient(circle, #fff3c4 0 0.17em, var(--marigold) 0.19em 0.3em, transparent 0.33em) center / 1.5em 0.9em round;
+  animation: h-glow 0.8s ease-in-out infinite alternate;
+}
+.h-bulbs::before { top: 0.15em; }
+.h-bulbs::after { bottom: 0.15em; animation-delay: -0.8s; }
+@keyframes h-glow { from { opacity: 0.55; } }
+
+/* Painted sunburst behind a big moment. Turns slowly. */
+.h-rays {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--size, 40em);
+  height: var(--size, 40em);
+  margin: calc(var(--size, 40em) / -2) 0 0 calc(var(--size, 40em) / -2);
+  background: repeating-conic-gradient(var(--ray, var(--marigold)) 0 10deg, var(--ray-2, var(--vermilion)) 0 20deg);
+  mask: radial-gradient(circle, #000 20%, transparent 68%);
+  animation: h-turn 14s linear infinite, h-pop 0.35s ease-out backwards;
+}
+@keyframes h-turn { to { rotate: 360deg; } }
+@keyframes h-pop { from { scale: 0.3; opacity: 0; } }
+@keyframes h-in { from { scale: 0.2; opacity: 0; } 60% { scale: 1.12; opacity: 1; } }
+@keyframes h-rise { from { translate: 0 60%; opacity: 0; } 60% { translate: 0 -4%; opacity: 1; } }
+@keyframes h-slam { from { scale: 3.2; opacity: 0; } 70% { scale: 0.92; opacity: 1; } }
+@keyframes h-shake { 0%, 100% { translate: 0; } 15% { translate: -0.5em 0.2em; } 32% { translate: 0.45em -0.25em; } 50% { translate: -0.35em -0.15em; } 68% { translate: 0.25em 0.2em; } 84% { translate: -0.12em 0; } }
+@keyframes h-fade { from { opacity: 0; } }
+@keyframes h-nod { from { rotate: -4deg; } to { rotate: 4deg; } }
+
+/* Someone who asked for less motion gets every endless movement once, and then stillness. */
+@media (prefers-reduced-motion: reduce) {
+  .hud *, .hud *::before, .hud *::after { animation-iteration-count: 1 !important; }
+}

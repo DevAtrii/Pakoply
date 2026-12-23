@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Place paintings E</title>
+<style>
+  body { margin: 0; padding: 12px; background: #0f2322; color: #fff3da; font: 600 14px system-ui; }
+  section { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 20px; }
+  figure { margin: 0; }
+  img, figure svg { display: block; border-radius: 6px; }
+  .cut { position: relative; clip-path: polygon(8% 0, 92% 0, 100% 100%, 0 100%); }
+  .cut::after { content: ''; position: absolute; inset: 73.3% 0 0; background: #fff3da; }
+  vite-error-overlay { display: none; }
+</style>
+<main></main>
+<script type="module" src="./art-e.ts"></script>

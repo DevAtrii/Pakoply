@@ -1,6 +1,6 @@
 """Downloads finished ElevenLabs takes. Usage: fetch_takes.py names.json status.json [status.json ...]
 
-names.json maps a generation id to a file name. Status files hold signed links, so never commit them.
+names.json maps a generation id to a file name such as "ui/tap-1" or "music/lobby". Status files hold signed links, so never commit them.
 """
 import json, pathlib, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -17,9 +17,19 @@ takes = pathlib.Path(__file__).resolve().parents[1] / "audition" / "takes"
 
 def fetch(pair):
     key, name = pair
-    with urllib.request.urlopen(links[key], timeout=30) as reply:
-        data = reply.read()
-    (takes / f"{name}.mp3").write_bytes(data)
+    file = takes / f"{name}.mp3"
+    if file.exists():
+        return file.stat().st_size
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(links[key], timeout=15) as reply:
+                data = reply.read()
+            break
+        except OSError:
+            if attempt == 3:
+                raise
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_bytes(data)
     return len(data)
 
 with ThreadPoolExecutor(6) as pool:

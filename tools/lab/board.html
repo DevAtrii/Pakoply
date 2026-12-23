@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Board lab</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #0f2322; }
+      canvas#board, #mini { position: fixed; inset: 0; width: 100%; height: 100%; }
+      #keys { position: fixed; left: 8px; bottom: 8px; display: flex; flex-wrap: wrap; gap: 4px; max-width: 70%; }
+      #keys button { font: 700 12px system-ui; padding: 6px 9px; border: 0; border-radius: 6px; background: #fff3da; color: #14110f; }
+      #info { position: fixed; right: 8px; bottom: 8px; font: 700 12px ui-monospace, monospace; color: #fff; background: #000a; padding: 3px 6px; }
+    </style>
+  </head>
+  <body>
+    <script type="module" src="./board.ts"></script>
+  </body>
+</html>

@@ -11,8 +11,8 @@
 <style>
   .ping { --c: #8aa; display: inline-flex; align-items: flex-end; gap: 0.16em; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .l1 { --c: var(--vermilion); } .l2 { --c: var(--marigold); } .l3 { --c: #45d483; }
-  i { width: 0.26em; border-radius: 1px; background: #ffffff30; }
-  i:nth-child(1) { height: 0.4em; } i:nth-child(2) { height: 0.65em; } i:nth-child(3) { height: 0.9em; }
-  .l1 i:nth-child(-n + 1), .l2 i:nth-child(-n + 2), .l3 i { background: var(--c); }
-  b { margin-left: 0.3em; font-weight: 800; line-height: 0.95; color: var(--c); }
+  .ping i { width: 0.26em; border-radius: 1px; background: #ffffff30; }
+  .ping i:nth-child(1) { height: 0.4em; } .ping i:nth-child(2) { height: 0.65em; } .ping i:nth-child(3) { height: 0.9em; }
+  .ping.l1 i:nth-child(-n + 1), .ping.l2 i:nth-child(-n + 2), .ping.l3 i { background: var(--c); }
+  .ping b { margin-left: 0.3em; font-weight: 800; line-height: 0.95; color: var(--c); }
 </style>

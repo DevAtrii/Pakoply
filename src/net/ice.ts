@@ -10,5 +10,6 @@ export function iceConfig(): RTCConfiguration {
   const own: RTCIceServer[] = urls?.length
     ? [{ urls, username: import.meta.env.VITE_TURN_USER, credential: import.meta.env.VITE_TURN_PASS }]
     : [];
-  return { ...base, iceServers: [...own, ...(base.iceServers ?? [])] };
+  // A second address book besides the one PeerJS brings, in case that one is blocked.
+  return { ...base, iceServers: [...own, { urls: 'stun:stun.cloudflare.com:3478' }, ...(base.iceServers ?? [])] };
 }

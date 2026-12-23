@@ -1,0 +1,70 @@
+import '@fontsource/bowlby-one/400.css';
+import * as THREE from 'three';
+import { CITY_IDS, SPECIAL_IDS } from '../../src/content/cities';
+import type { Model } from '../../src/three/contract';
+import { makeGate } from '../../src/three/gates';
+import { makeSpecial } from '../../src/three/specials';
+
+/** ?turn=90 turns every gate by degrees, as the road would. ?show=gates or specials fills the picture with one row. &far=1 uses the board's camera distance. */
+const ask = new URLSearchParams(location.search);
+const show = ask.get('show');
+const turn = (Number(ask.get('turn') ?? 90) * Math.PI) / 180;
+const canvas = document.querySelector('canvas')!;
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#7fd8c0');
+scene.add(new THREE.HemisphereLight('#f2f8ff', '#a6c88a', 1.6));
+const sun = new THREE.DirectionalLight('#fff0cc', 2.4);
+sun.position.set(9, 20, 14);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 14, bottom: -14, far: 60 });
+sun.shadow.normalBias = 0.03;
+scene.add(sun);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: '#8fd860' }));
+floor.position.y = -0.03;
+floor.receiveShadow = true;
+scene.add(floor);
+const models: Model[] = [];
+const counts: Record<string, number> = {};
+const place = (name: string, model: Model, x: number, z: number, angle: number) => {
+  model.root.position.set(x, 0, z);
+  model.root.rotation.y = angle;
+  scene.add(model.root);
+  models.push(model);
+  model.root.traverse((item) => item instanceof THREE.Mesh && (counts[name] = (counts[name] ?? 0) + (item.geometry.index?.count ?? 0) / 3));
+};
+if (show !== 'specials') CITY_IDS.forEach((city, i) => {
+  const x = (i - 2) * 5.4;
+  place(city, makeGate(city), x, show ? 0 : -3.5, turn);
+  const road = new THREE.Mesh(new THREE.BoxGeometry(5, 0.02, 2.5), new THREE.MeshLambertMaterial({ color: '#59657a' }));
+  road.position.set(x, 0, show ? 0 : -3.5);
+  road.rotation.y = turn;
+  scene.add(road);
+});
+if (show !== 'gates') SPECIAL_IDS.forEach((id, i) => {
+  const x = (i - 2) * (show ? 2.9 : 4.6);
+  place(id, makeSpecial(id), x, show ? 0 : 3.2, 0);
+  const plate = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.02, 40), new THREE.MeshLambertMaterial({ color: '#fff3da' }));
+  plate.position.set(x, -0.01, show ? 0 : 3.2);
+  plate.receiveShadow = true;
+  scene.add(plate);
+});
+const eye = new THREE.PerspectiveCamera(ask.has('far') ? 40 : show === 'specials' ? 13 : show ? 21 : 30, 1, 0.5, 300);
+eye.position.set(0, 34, 30);
+if (!ask.has('far')) eye.position.multiplyScalar(show === 'specials' ? 0.72 : 0.9);
+eye.lookAt(0, show === 'specials' ? 1.1 : 1.6, 0);
+let last = 0;
+renderer.setAnimationLoop((ms) => {
+  const now = ms / 1000;
+  const { clientWidth: wide, clientHeight: high } = canvas;
+  renderer.setSize(wide, high, false);
+  eye.aspect = wide / high;
+  eye.updateProjectionMatrix();
+  for (const model of models) model.update?.(now, Math.min(0.05, now - last));
+  last = now;
+  renderer.render(scene, eye);
+});
+Object.assign(window, { stats: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, counts, geometries: renderer.info.memory.geometries }) });

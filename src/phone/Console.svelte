@@ -1,10 +1,13 @@
 <script lang="ts">
+  import type { BoardShape } from '../content/boards';
   import type { PadKey, ToHost, TvCommand, TvState } from '../net/protocol';
   import type { Settings } from '../net/room';
   import Glyph, { type GlyphId } from '../ui/Glyph.svelte';
+  import Pan from './Pan.svelte';
 
   /** The host's game console. Everything on the TV can be done from here. */
-  let { tv, settings, send }: { tv: TvState; settings: Settings; send: (message: ToHost) => void } = $props();
+  let { tv, settings, game = null, send }: { tv: TvState; settings: Settings; game?: { board: string; shape: BoardShape } | null; send: (message: ToHost) => void } = $props();
+  let keys = $state(false);
   let timer: ReturnType<typeof setInterval> | undefined;
   let loud = 80;
 
@@ -46,9 +49,17 @@
 
 <div class="console">
   <div class={['display', { ask: tv.full === 'touch' }]} role="status" aria-label="On the TV">{display}</div>
+  {#if tv.board && game}
+    <div class="swap" role="group" aria-label="Move the board with">
+      <button aria-pressed={!keys} onclick={() => (keys = false)}><Glyph id="hand" />Touch</button>
+      <button aria-pressed={keys} onclick={() => (keys = true)}><Glyph id="arrows" />Arrows</button>
+    </div>
+  {/if}
+  {#if tv.board && game && !keys}<Pan board={game.board} shape={game.shape} moved={tv.moved} {send} />{:else}
   <div class="pad">
     {@render arrow('up', 'Up', 0)}{@render arrow('left', 'Left', -90)}{@render key('ok', 'OK', 'OK')}{@render arrow('right', 'Right', 90)}{@render arrow('down', 'Down', 180)}
   </div>
+  {/if}
   <div class="row">
     {@render key('back', 'Back', 'Back')}
     <div class="zoom">{@render key('out', 'Zoom out', '&minus;')}<b>Board</b>{@render key('in', 'Zoom in', '+')}</div>
@@ -68,6 +79,8 @@
   .display { min-height: 2.8rem; display: grid; place-items: center; text-align: center; padding: 0.4rem 0.8rem; border-radius: 12px; background: #081514; color: var(--marigold); font-weight: 800; box-shadow: inset 0 0 0 2px var(--ink-3); }
   .display.ask { background: var(--rani); color: #fff; }
   .pad { width: min(64vw, 32vh, 16rem); aspect-ratio: 1; margin: 0 auto; display: grid; grid: repeat(3, 1fr) / repeat(3, 1fr); gap: 0.45rem; padding: 0.6rem; border-radius: 2.2rem; background: var(--ink-2); touch-action: none; }
+  .swap { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; padding: 0.3rem; border-radius: 1.1rem; background: var(--ink-2); }
+  .swap button { display: flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.6rem; border-radius: 0.9rem; font-weight: 800; } .swap [aria-pressed='true'] { background: var(--cobalt); }
   .k { display: grid; place-items: center; border-radius: 1.1rem; background: var(--ink-3); font-weight: 800; font-size: 1.25rem; touch-action: none; }
   .k:active, .tool:active { background: var(--marigold); color: var(--ink); }
   .up { grid-area: 1 / 2; } .left { grid-area: 2 / 1; } .right { grid-area: 2 / 3; } .down { grid-area: 3 / 2; }
@@ -81,7 +94,8 @@
   /* Held sideways like a game controller: arrows under one thumb, commands under the other. */
   @media (orientation: landscape) and (max-height: 520px) {
     .console { width: 100%; grid-template-columns: auto minmax(0, 1fr); gap: 0.5rem 1rem; align-items: center; }
-    .pad { grid-row: 1 / span 3; grid-column: 1; width: min(86vh, 17rem); }
-    .display, .row, .tools { grid-column: 2; }
+    .pad, .console > :global(.pan) { grid-row: 1 / span 4; grid-column: 1; width: min(86vh, 17rem); }
+    .console > :global(.pan) { width: min(46vw, 24rem); }
+    .display, .swap, .row, .tools { grid-column: 2; }
   }
 </style>

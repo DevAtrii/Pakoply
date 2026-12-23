@@ -7,7 +7,7 @@ export const SFX = {
   reward: ['riffle', 'count', 'coins', 'cash-slam', 'streak1', 'streak2', 'streak3'],
   property: ['stamp', 'shutter', 'build', 'levelup', 'cityfull', 'sold'],
   tension: ['heartbeat', 'qabza', 'padlock', 'doorslam', 'clock'],
-  trade: ['freeze', 'offer', 'handshake', 'reject'],
+  trade: ['freeze', 'offer', 'handshake', 'reject', 'hammer', 'crow'],
   special: ['whistle', 'power-off', 'power-on', 'chai', 'bangles', 'wheel', 'wheel-stop', 'card', 'paper'],
   react: ['tamatar', 'phool', 'taali', 'chappal'],
   end: ['victory', 'cheer', 'sad'],

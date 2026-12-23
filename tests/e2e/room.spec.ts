@@ -32,6 +32,7 @@ test('join, host remote, settings and start', async ({ browser }, info) => {
   await two.page.screenshot({ path: info.outputPath('phone-player.png') });
 
   await host.page.getByRole('button', { name: 'Game', exact: true }).click();
+  await host.page.getByRole('tab', { name: 'Rules' }).click();
   await host.page.getByRole('switch', { name: 'Trades' }).click();
   await host.page.screenshot({ path: info.outputPath('phone-settings.png') });
 
@@ -41,6 +42,7 @@ test('join, host remote, settings and start', async ({ browser }, info) => {
   await host.page.screenshot({ path: info.outputPath('phone-remote.png') });
   await screen.getByRole('button', { name: 'Settings' }).focus();
   await host.page.getByRole('button', { name: 'OK', exact: true }).tap();
+  await screen.getByRole('tab', { name: 'Rules' }).click();
   await expect(screen.getByRole('switch', { name: 'Trades' })).toHaveAttribute('aria-checked', 'false');
   await screen.screenshot({ path: info.outputPath('screen-settings.png') });
   await host.page.getByRole('button', { name: 'Back' }).tap();
@@ -49,7 +51,8 @@ test('join, host remote, settings and start', async ({ browser }, info) => {
   await two.page.getByRole('button', { name: 'Ready' }).click();
   await three.page.getByRole('button', { name: 'Ready' }).click();
   await host.page.getByRole('button', { name: 'Start game' }).click();
-  await expect(screen.getByText('Everyone is connected')).toBeVisible();
+  await expect(screen.locator('canvas').first()).toBeVisible();
+  await expect(screen.getByText('Round')).toBeVisible();
   // Board size can still change in the middle of a game, from the phone, the pad and the TV.
   await host.page.getByRole('button', { name: 'Game', exact: true }).click();
   await expect(host.page.getByText('Start cash')).toHaveCount(0);
@@ -64,7 +67,64 @@ test('join, host remote, settings and start', async ({ browser }, info) => {
   // All on one computer, so nobody should be told to change network.
   await screen.waitForTimeout(6500);
   for (const phone of [host, two, three]) await expect(phone.page.getByText('Same Wi-Fi')).toHaveCount(0);
-  await expect(three.page.getByText('You are in')).toBeVisible();
+  await expect(three.page.getByRole('button', { name: 'Board', exact: true })).toBeVisible();
+});
+
+test('the host moves the TV board with fingers, and others cannot', async ({ browser }, info) => {
+  const { page: screen, code } = await openScreen(browser);
+  const { page: phone } = await joinPhone(browser, code);
+  const { page: two } = await joinPhone(browser, code);
+  await two.getByRole('button', { name: 'Ready' }).click();
+  await phone.getByRole('button', { name: 'Start game' }).click();
+  await expect(screen.getByText('Round')).toBeVisible();
+  await phone.getByRole('button', { name: 'TV remote' }).click();
+  await expect(two.getByRole('button', { name: 'TV remote' })).toHaveCount(0);
+
+  const pad = phone.getByRole('img', { name: 'Drag to move the TV board, pinch to zoom' });
+  await expect(pad).toBeVisible();
+  const box = (await pad.boundingBox())!;
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+  const fingers = await phone.context().newCDPSession(phone);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...points: [number, number][]) =>
+    fingers.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([px, py], id) => ({ x: px, y: py, id })) });
+  const away = screen.getByRole('button', { name: 'Whole board' });
+  const back = phone.getByRole('button', { name: 'Whole board' });
+  await expect(away).toHaveCount(0);
+
+  // One finger moves it.
+  await touch('touchStart', [x, y]);
+  for (let i = 1; i <= 8; i += 1) await touch('touchMove', [x + i * 9, y + i * 3]);
+  await touch('touchEnd');
+  await expect(away).toBeVisible();
+  await phone.screenshot({ path: info.outputPath('phone-touch.png') });
+  await back.tap();
+  await expect(away).toHaveCount(0);
+
+  // Two fingers zoom, and it stays that way after the camera would have gone home.
+  await touch('touchStart', [x - 20, y], [x + 20, y]);
+  for (let i = 1; i <= 10; i += 1) await touch('touchMove', [x - 20 - i * 8, y], [x + 20 + i * 8, y]);
+  await touch('touchEnd');
+  await expect(away).toBeVisible();
+  await screen.waitForTimeout(11_000);
+  await expect(away).toBeVisible();
+  await screen.screenshot({ path: info.outputPath('screen-zoomed.png') });
+
+  // A double tap shows everything again.
+  for (let i = 0; i < 2; i += 1) {
+    await touch('touchStart', [x, y]);
+    await touch('touchEnd');
+  }
+  await expect(away).toHaveCount(0);
+
+  // The TV itself listens to a mouse and its wheel.
+  await screen.mouse.move(640, 300);
+  await screen.mouse.wheel(0, -300);
+  await expect(away).toBeVisible();
+  await away.click();
+  await expect(away).toHaveCount(0);
+  await phone.getByRole('button', { name: 'Arrows' }).click();
+  await phone.getByRole('button', { name: 'Left' }).tap();
+  await expect(away).toBeVisible();
 });
 
 test('host phone runs the TV like a console', async ({ browser }, info) => {
@@ -86,9 +146,18 @@ test('host phone runs the TV like a console', async ({ browser }, info) => {
   expect(await screen.evaluate(() => document.fullscreenElement)).toBeNull();
 
   await phone.getByRole('button', { name: 'TV settings' }).tap();
-  await expect(display).toHaveText('Board size: less');
-  await phone.getByRole('button', { name: 'Right' }).tap();
-  await expect(display).toHaveText('Board size: more');
+  await expect(display).toHaveText('Board');
+  for (const tab of ['Rules', 'Sound', 'Easy to see']) {
+    await phone.getByRole('button', { name: 'Right' }).tap();
+    await expect(display).toHaveText(tab);
+  }
+  await phone.getByRole('button', { name: 'OK', exact: true }).tap();
+  await phone.getByRole('button', { name: 'Down' }).tap();
+  await expect(display).toHaveText('Text size: more');
+  for (const control of ['Text size: less', 'Road size: more', 'Road size: less', 'Board size: more']) {
+    await phone.getByRole('button', { name: 'Left' }).tap();
+    await expect(display).toHaveText(control);
+  }
   await phone.getByRole('button', { name: 'OK', exact: true }).tap();
   await expect(screen.getByRole('status')).toHaveText('Board size 110%');
   await phone.getByRole('button', { name: 'TV mute' }).tap();
@@ -133,6 +202,36 @@ test('removed players can come back, blocked ones cannot', async ({ browser }) =
   await expect(guest.getByLabel('Your name')).toBeVisible({ timeout: 25_000 });
 });
 
+test('a new room starts empty, and the host goes along', async ({ browser }, info) => {
+  const { page: screen, code } = await openScreen(browser);
+  const host = await joinPhone(browser, code);
+  const two = await joinPhone(browser, code);
+  await expect(screen.locator('li.here')).toHaveCount(2);
+
+  await host.page.getByRole('button', { name: 'Game', exact: true }).click();
+  await host.page.getByRole('button', { name: 'New room' }).click();
+  await host.page.screenshot({ path: info.outputPath('phone-new-room.png') });
+  await host.page.getByRole('button', { name: 'Delete, open new room' }).click();
+  await expect(two.page.getByText('This room is closed')).toBeVisible();
+  await expect(screen.getByLabel('Room code')).not.toHaveText(code);
+  const next = (await screen.getByLabel('Room code').innerText()).trim();
+  await expect(host.page).toHaveURL(new RegExp(`#/j/${next}$`));
+  await expect(host.page.getByRole('button', { name: 'TV remote' })).toBeVisible({ timeout: 40_000 });
+  await expect(screen.locator('li.here')).toHaveCount(1);
+  await expect(screen.locator('li.here')).toContainText('HOST');
+
+  // On the TV itself. With people in the room it asks first, and nobody goes along.
+  await screen.getByRole('button', { name: 'New room' }).click();
+  await screen.getByRole('button', { name: 'Sure? Everyone leaves' }).click();
+  await expect(host.page.getByText('This room is closed')).toBeVisible();
+  await expect(screen.getByLabel('Room code')).not.toHaveText(next);
+  await expect(screen.locator('li.here')).toHaveCount(0);
+  await expect(screen.getByText('Scan with your phone')).toBeVisible({ timeout: 30_000 });
+  await joinPhone(browser, (await screen.getByLabel('Room code').innerText()).trim());
+  await expect(screen.locator('li.here')).toContainText('HOST');
+  await screen.screenshot({ path: info.outputPath('screen-new-room.png') });
+});
+
 test('phone and screen refresh keep every seat', async ({ browser }) => {
   const { page: screen, code } = await openScreen(browser);
   const host = await joinPhone(browser, code);
@@ -153,4 +252,67 @@ test('phone and screen refresh keep every seat', async ({ browser }) => {
   await two.page.close();
   await expect(screen.locator('li.gone')).toHaveCount(1, { timeout: 15_000 });
   await host.page.close();
+});
+
+test('a TV refresh in the middle of a game brings everyone back', async ({ browser }) => {
+  const { page: screen, code } = await openScreen(browser);
+  const host = await joinPhone(browser, code);
+  const two = await joinPhone(browser, code);
+  await two.page.getByRole('button', { name: 'Ready' }).click();
+  await host.page.getByRole('button', { name: 'Start game' }).click();
+  await expect(screen.getByText('Round')).toBeVisible();
+
+  await screen.reload();
+  await expect(screen.getByText('Round')).toBeVisible();
+  // Each player card shows a live ping again, which only a connected phone can give.
+  await expect(screen.getByText(/^\d+ ms$/)).toHaveCount(2, { timeout: 15_000 });
+  for (const phone of [host, two]) await expect(phone.page.getByText('Reconnecting')).toHaveCount(0);
+});
+
+test('leave a game, come back, change phones, and end it for everyone', async ({ browser }) => {
+  const { page: screen, code } = await openScreen(browser);
+  await screen.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await screen.getByRole('button', { name: 'Copy link' }).click();
+  await expect(screen.getByText('Link copied')).toBeVisible();
+  expect(await screen.evaluate(() => navigator.clipboard.readText())).toContain(`#/j/${code}`);
+
+  const { page: host } = await joinPhone(browser, code);
+  const { page: two } = await joinPhone(browser, code);
+  const name = await two.getByLabel('Your name').inputValue();
+  await expect(two.getByRole('button', { name: 'Invite friends' })).toBeVisible();
+  await two.getByRole('button', { name: 'Ready' }).click();
+  await host.getByRole('button', { name: 'Start game' }).click();
+  await expect(screen.getByText('Round')).toBeVisible();
+
+  const leave = async (phone: Page) => {
+    await phone.getByRole('button', { name: 'Leave', exact: true }).click();
+    await expect(phone.getByRole('button', { name: 'End game for everyone' })).toHaveCount(0);
+    await phone.getByRole('dialog').getByRole('button', { name: 'Leave', exact: true }).click();
+    await expect(phone.getByRole('button', { name: `Rejoin ${code}` })).toBeVisible();
+  };
+  await leave(two);
+  await expect(screen.getByRole('status')).toHaveText(`${name} left. Scan to come back`);
+  await two.getByRole('button', { name: `Rejoin ${code}` }).click();
+  await expect(two.getByRole('button', { name: 'My hand' })).toBeVisible({ timeout: 25_000 });
+  await expect(two.getByText('Game is on')).toHaveCount(0);
+
+  // Another phone may take the empty seat. The first one then waits for the next game.
+  await leave(two);
+  const three = await (await browser.newContext({ viewport: { width: 390, height: 780 } })).newPage();
+  await three.goto(`./#/j/${code}`);
+  await expect(three.getByText('Game is on')).toBeVisible({ timeout: 25_000 });
+  await three.getByRole('button', { name: `${name} That's me` }).click();
+  await expect(three.getByRole('button', { name: 'My hand' })).toBeVisible();
+  await two.getByRole('button', { name: `Rejoin ${code}` }).click();
+  await expect(two.getByText('Game is on')).toBeVisible({ timeout: 25_000 });
+
+  // The TV has the same way out. One press only asks.
+  await screen.keyboard.press('Escape');
+  await screen.getByRole('button', { name: 'End game' }).click();
+  await expect(screen.getByRole('button', { name: 'Sure? End for everyone' })).toBeVisible();
+  await screen.keyboard.press('Escape');
+  await host.getByRole('button', { name: 'Leave', exact: true }).click();
+  await host.getByRole('button', { name: 'End game for everyone' }).click();
+  await expect(screen.getByText('Scan with your phone')).toBeVisible();
+  await expect(screen.locator('li.here')).toHaveCount(3);
 });

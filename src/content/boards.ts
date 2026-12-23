@@ -33,7 +33,7 @@ const spiral = (inner: number, outer: number, turns: number, wide: number, rise:
     ...arm(end).map((a) => spot(radius(a), a)),
     spot((r1 * 2 + r2) / 3, end + 0.3),
     spot((r1 + r2 * 2) / 3, end + 0.3),
-    ...arm(end - Math.PI).toReversed().map((a) => spot(radius(a), a + Math.PI)),
+    ...arm(end - Math.PI).reverse().map((a) => spot(radius(a), a + Math.PI)),
   ];
 };
 
@@ -56,9 +56,32 @@ export const BOARDS: BoardDef[] = [
 ];
 export const boardById = (id: string): BoardDef => BOARDS.find((board) => board.id === id) ?? BOARDS[0];
 
+/** `winding` is the board's own road. `rectangle` is one simple loop with straight sides, the same on every board. */
+export type BoardShape = 'winding' | 'rectangle';
+
+const RECTANGLE: P3[] = (() => {
+  const [wide, deep, corner] = [18, 9.8, 3];
+  const spots: P3[] = [];
+  const line = (from: [number, number], to: [number, number]) => {
+    const steps = Math.round(Math.hypot(to[0] - from[0], to[1] - from[1]) / 2.4);
+    for (let i = 0; i < steps; i += 1) spots.push([from[0] + ((to[0] - from[0]) * i) / steps, 0, from[1] + ((to[1] - from[1]) * i) / steps]);
+  };
+  const turn = (x: number, z: number, start: number) => {
+    for (let i = 0; i < 4; i += 1) spots.push([x + corner * Math.cos(start + (i * Math.PI) / 8), 0, z + corner * Math.sin(start + (i * Math.PI) / 8)]);
+  };
+  const [w, d] = [wide - corner, deep - corner];
+  line([-w, -deep], [w, -deep]); turn(w, -d, -Math.PI / 2);
+  line([wide, -d], [wide, d]); turn(w, d, 0);
+  line([w, deep], [-w, deep]); turn(-w, d, Math.PI / 2);
+  line([-wide, d], [-wide, -d]); turn(-w, -d, Math.PI);
+  return spots;
+})();
+
 const roads = new Map<string, Road>();
-export function roadOf(id: string): Road {
-  let road = roads.get(id);
-  if (!road) roads.set(id, (road = new Road(boardById(id).road)));
+/** @param percent How wide the road is, 100 is normal. */
+export function roadOf(id: string, shape: BoardShape = 'winding', percent = 100): Road {
+  const key = `${shape === 'rectangle' ? shape : id} ${percent}`;
+  let road = roads.get(key);
+  if (!road) roads.set(key, (road = new Road(shape === 'rectangle' ? RECTANGLE : boardById(id).road, percent / 100)));
   return road;
 }

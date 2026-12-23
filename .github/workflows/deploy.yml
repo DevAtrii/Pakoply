@@ -1,38 +1,55 @@
 name: Deploy
+# Builds and publishes, nothing else. The checks are in test.yml.
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'tests/**', '.github/workflows/test.yml', 'tools/art/**', 'tools/audio/**', 'tools/lab/**']
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
+# A newer push replaces one that is still running.
 concurrency:
   group: pages
   cancel-in-progress: true
+env:
+  FORCE_COLOR: 1
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.publish.outputs.page_url || steps.again.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run check
-      - run: npm test
+          package-manager-cache: false
+      # The installed packages themselves are kept, so most runs install nothing.
+      - uses: actions/cache@v6
+        id: packages
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node22-${{ hashFiles('package-lock.json') }}
+      - if: steps.packages.outputs.cache-hit != 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run build
         env:
           VITE_TURN_URLS: ${{ secrets.TURN_URLS }}
           VITE_TURN_USER: ${{ secrets.TURN_USER }}
           VITE_TURN_PASS: ${{ secrets.TURN_PASS }}
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - id: publish
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      # GitHub sometimes does not see the upload yet. A second try is enough then.
+      - if: steps.publish.outcome == 'failure'
+        run: sleep 5
+      - if: steps.publish.outcome == 'failure'
+        id: again
+        uses: actions/deploy-pages@v5

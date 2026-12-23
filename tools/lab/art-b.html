@@ -1,0 +1,41 @@
+<!doctype html>
+<meta charset="utf-8" />
+<title>Place pictures B</title>
+<style>
+  body { margin: 0; padding: 16px; background: #0f2322; color: #fff3da; font: 14px system-ui; }
+  section { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 24px; }
+  figure { margin: 0; }
+  img { display: block; border-radius: 6px; }
+  .big img { width: 600px; } .small img { width: 110px; } .one img { width: 1200px; }
+  .tile { position: relative; } .ribbon .tile::after { content: ''; position: absolute; inset: 73.3% 0 0; background: #fff3da; }
+  vite-error-overlay { display: none; }
+</style>
+<script type="module">
+  // ?only=part of a name   ?view=big | small | jokes | one   (one: a single picture at 1200 px)   &ribbon=1 hides the lowest quarter like the board
+  const ids = ['faisalabad-gatwala-park', 'faisalabad-jinnah-garden', 'faisalabad-ghanta-ghar', 'faisalabad-d-ground', 'faisalabad-kohinoor-city', 'faisalabad-iqbal-stadium',
+    ...['haram-gate', 'bohar-gate', 'ghalla-mandi', 'chungi-no-9', 'hussain-agahi', 'gulgasht-colony', 'ghanta-ghar-chowk', 'shah-shams-park', 'qila-kohna', 'multan-cantt', 'bosan-road', 'multan-cricket-stadium'].map((s) => `multan-${s}`),
+    ...['aabpara', 'karachi-company', 'itwar-bazaar', 'faizabad', 'jinnah-super', 'super-market', 'lok-virsa', 'rawal-dam', 'blue-area', 'centaurus', 'daman-e-koh', 'e-7'].map((s) => `islamabad-${s}`)];
+  const ask = new URLSearchParams(location.search);
+  const only = (ask.get('only') ?? '').split(',').filter(Boolean);
+  const view = ask.get('view') ?? 'all';
+  if (ask.get('ribbon')) document.body.classList.add('ribbon');
+  const now = Date.now();
+  const row = (cls, tail) => {
+    const section = document.body.appendChild(document.createElement('section'));
+    section.className = cls;
+    for (const id of ids.filter((q) => !only.length || only.some((w) => q.includes(w)))) {
+      const figure = section.appendChild(document.createElement('figure'));
+      figure.className = 'tile';
+      const img = figure.appendChild(new Image());
+      img.onerror = () => figure.remove();
+      img.alt = id;
+      img.src = `/art/${id}${tail}.svg?${now}`;
+    }
+  };
+  if (view === 'one') row('one', ask.get('joke') ? '-egg' : '');
+  else {
+    if (view !== 'small' && view !== 'jokes') row('big', '');
+    if (view !== 'big' && view !== 'jokes') row('small', '');
+    if (view === 'jokes' || view === 'all') row('big', '-egg');
+  }
+</script>

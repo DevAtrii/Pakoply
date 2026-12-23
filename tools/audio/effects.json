@@ -1,0 +1,235 @@
+{
+ "ui/tap": [
+  "ui/tap-4"
+ ],
+ "ui/confirm": [
+  "ui/tap-4",
+  "ui/leave-2"
+ ],
+ "ui/back": [
+  "ui/tap-4"
+ ],
+ "ui/error": [
+  "ui/error-1"
+ ],
+ "ui/toggle": [
+  "ui/toggle-3"
+ ],
+ "ui/tick": [
+  "ui/tick-4"
+ ],
+ "ui/open": [
+  "ui/close-1"
+ ],
+ "ui/close": [
+  "ui/close-1"
+ ],
+ "ui/focus": [
+  "ui/tick-4",
+  "ui/tap-4"
+ ],
+ "ui/join": [
+  "ui/join-2"
+ ],
+ "ui/leave": [
+  "ui/leave-2"
+ ],
+ "ui/turn": [
+  "ui/leave-2",
+  "reward/santoor-2"
+ ],
+ "ui/crown": [
+  "reward/santoor-2",
+  "ui/crown-1"
+ ],
+ "ui/start": [
+  "ui/start-2"
+ ],
+ "dice/throw": [
+  "dice/throw-1"
+ ],
+ "dice/hit-wood": [
+  "dice/hit-wood-1"
+ ],
+ "dice/hit-stone": [
+  "dice/hit-stone-4",
+  "dice/hit-wood-1"
+ ],
+ "dice/hit-glass": [
+  "dice/hit-glass-4",
+  "glass"
+ ],
+ "dice/land": [
+  "dice/land-2",
+  "dice/hit-wood-1"
+ ],
+ "dice/bigroll": [
+  "dice/bigroll-2",
+  "dice/land-2",
+  "ui/start-2"
+ ],
+ "move/hop": [
+  "move/hop-1"
+ ],
+ "move/gate": [
+  "move/gate-2"
+ ],
+ "move/whoosh": [
+  "move/whoosh-3"
+ ],
+ "pain/note-rip": [
+  "pain/note-rip-2"
+ ],
+ "pain/wallet-sob": [
+  "pain/wallet-sob-1"
+ ],
+ "pain/drain": [
+  "pain/drain-2"
+ ],
+ "pain/thud": [
+  "pain/thud-1",
+  "dice/land-2"
+ ],
+ "pain/tabahi": [
+  "pain/tabahi-1",
+  "pain/tabahi-2"
+ ],
+ "reward/riffle": [
+  "riffle"
+ ],
+ "reward/count": [
+  "reward/count-3"
+ ],
+ "reward/coins": [
+  "reward/coins-1"
+ ],
+ "reward/cash-slam": [
+  "reward/cash-slam-2",
+  "dice/land-2"
+ ],
+ "reward/streak1": [
+  "reward/santoor-2"
+ ],
+ "reward/streak2": [
+  "reward/santoor-2",
+  "trade/handshake-4"
+ ],
+ "reward/streak3": [
+  "reward/streak3-2"
+ ],
+ "property/stamp": [
+  "property/stamp-1",
+  "dice/land-2"
+ ],
+ "property/shutter": [
+  "property/shutter-1"
+ ],
+ "property/build": [
+  "property/build-2"
+ ],
+ "property/levelup": [
+  "property/levelup-1"
+ ],
+ "property/cityfull": [
+  "property/cityfull-2",
+  "ui/start-1"
+ ],
+ "property/sold": [
+  "property/sold-2"
+ ],
+ "tension/qabza": [
+  "tension/qabza-3"
+ ],
+ "tension/padlock": [
+  "tension/padlock-2",
+  "dice/hit-wood-1"
+ ],
+ "tension/doorslam": [
+  "tension/doorslam-1"
+ ],
+ "trade/freeze": [
+  "trade/freeze-4"
+ ],
+ "trade/offer": [
+  "trade/offer-1",
+  "reward/santoor-2"
+ ],
+ "trade/handshake": [
+  "trade/handshake-4",
+  "dice/land-2"
+ ],
+ "trade/reject": [
+  "trade/reject-1"
+ ],
+ "trade/hammer": [
+  "trade/hammer-1"
+ ],
+ "trade/crow": [
+  "trade/crow-1"
+ ],
+ "special/whistle": [
+  "special/whistle-1"
+ ],
+ "special/power-off": [
+  "special/power-off-2"
+ ],
+ "special/power-on": [
+  "special/power-off-2",
+  "special/power-on-1"
+ ],
+ "special/chai": [
+  "special/chai-1",
+  "dice/hit-glass-4",
+  "glass"
+ ],
+ "special/bangles": [
+  "special/bangles-1"
+ ],
+ "special/wheel-stop": [
+  "special/wheel-stop-1"
+ ],
+ "special/card": [
+  "special/card-1"
+ ],
+ "special/paper": [
+  "special/paper-2"
+ ],
+ "react/tamatar": [
+  "react/tamatar-1",
+  "pain/thud-1"
+ ],
+ "react/phool": [
+  "react/phool-3",
+  "reward/santoor-2"
+ ],
+ "react/taali": [
+  "react/taali-2"
+ ],
+ "react/chappal": [
+  "react/chappal-1",
+  "trade/handshake-3"
+ ],
+ "end/victory": [
+  "end/victory-2"
+ ],
+ "end/cheer": [
+  "end/cheer-3",
+  "end/cheer-4",
+  "react/taali-2"
+ ],
+ "end/sad": [
+  "end/sad-1"
+ ],
+ "dice/shake": [
+  "dice/shake-1"
+ ],
+ "tension/heartbeat": [
+  "tension/heartbeat-2"
+ ],
+ "tension/clock": [
+  "tension/clock-1"
+ ],
+ "special/wheel": [
+  "special/wheel-1"
+ ]
+}

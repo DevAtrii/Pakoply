@@ -10,7 +10,7 @@
   <h1>PAKOPLY</h1>
   <div class="tape"></div>
   {#if last}
-    <button class="slab" style="--face: var(--vermilion)" onclick={() => go(last)}>Join last screen <b>{last}</b></button>
+    <button class="slab" style="--face: var(--vermilion)" onclick={() => go(last)}>Rejoin <b>{last}</b></button>
   {/if}
   <label>
     <span>Code on the screen</span>

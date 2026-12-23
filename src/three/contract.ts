@@ -41,6 +41,8 @@ export interface DiceThrow {
   root: THREE.Group;
   /** Rolls to exactly these values and resolves when the dice have settled. */
   throw(values: number[], skin: DiceSkinId): Promise<void>;
+  /** Puts them there without a throw, for a screen that was hidden meanwhile. */
+  lay(values: number[], skin: DiceSkinId): void;
   update(t: number, dt: number): void;
   hide(): void;
   dispose(): void;

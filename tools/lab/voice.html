@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Pakoply voice lines</title>
+<style>
+  body { margin: 0; padding: 1rem; background: #17122b; color: #fff4dc; font: 18px/1.4 system-ui, sans-serif; }
+  main { max-width: 60rem; margin: auto; display: grid; gap: 0.4rem; padding-bottom: 6rem; }
+  h1 { margin: 0; font-size: 1.6rem; }
+  .row { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; }
+  button { font: inherit; color: inherit; border: 0; border-radius: 12px; background: #2b2350; cursor: pointer; text-align: left; padding: 0.7rem 1rem; }
+  button.on { background: #f5a800; color: #17122b; }
+  small { opacity: 0.75; } .no { min-width: 6.5rem; text-align: center; }
+  .no[aria-pressed='true'] { background: #e23b2e; }
+  footer { position: fixed; inset: auto 0 0; background: #0d0a1c; padding: 0.8rem 1rem; display: flex; gap: 1rem; align-items: center; justify-content: center; }
+</style>
+<main id="list"><h1>Voice lines</h1><p>Tap a line to hear it. Tap Redo on the ones you do not like, then copy the list and send it to Claude.</p></main>
+<footer><button id="all">Play all</button><span id="bad">Nothing to redo</span><button id="copy">Copy redo list</button></footer>
+<script type="module">
+  import { LINES } from '/src/content/lines.ts';
+  const list = document.getElementById('list'), redo = new Set(), sound = new Audio();
+  const rows = LINES.map((line) => {
+    const row = document.createElement('div'), play = document.createElement('button'), no = document.createElement('button');
+    row.className = 'row'; no.className = 'no'; no.textContent = 'Redo'; no.setAttribute('aria-pressed', 'false');
+    play.append(line.roman, document.createElement('br'), Object.assign(document.createElement('small'), { textContent: `${line.id}: ${line.when}` }));
+    play.onclick = () => { queue = []; start(rows.find((item) => item.line === line)); };
+    no.onclick = () => { redo.has(line.id) ? redo.delete(line.id) : redo.add(line.id); no.setAttribute('aria-pressed', redo.has(line.id)); document.getElementById('bad').textContent = redo.size ? `Redo: ${[...redo].join(', ')}` : 'Nothing to redo'; };
+    row.append(play, no); list.append(row);
+    return { line, play };
+  });
+  let queue = [];
+  function start(item) {
+    rows.forEach(({ play }) => play.classList.remove('on'));
+    item.play.classList.add('on'); sound.src = `/voice/${item.line.id}.mp3`; void sound.play();
+  }
+  sound.onended = () => { rows.forEach(({ play }) => play.classList.remove('on')); const next = queue.shift(); if (next) { start(next); next.play.scrollIntoView({ block: 'center' }); } };
+  document.getElementById('all').onclick = () => { queue = [...rows]; start(queue.shift()); };
+  document.getElementById('copy').onclick = () => navigator.clipboard.writeText(`Redo: ${[...redo].join(', ')}`);
+</script>
+</html>

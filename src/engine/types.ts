@@ -1,3 +1,4 @@
+import type { BoardShape } from '../content/boards';
 import type { DiceSkinId } from '../content/dice';
 import type { CityId, SpecialId, Tile } from '../content/types';
 import type { VehicleId } from '../content/vehicles';
@@ -8,7 +9,15 @@ export interface Rules {
   minutes: number | null;
   trades: boolean;
   tradeLimit: number | null;
+  /** After buying a place the turn waits, so it can be sold on at once. Otherwise trades only start from a player's own cards. */
+  tradeAfterBuy?: boolean;
+  /** Players may offer money for a place somebody else owns. True when left out. */
+  buyOffers?: boolean;
+  /** Rounds a player waits after starting a trade before starting the next one. 0 when left out. */
+  tradeRest?: number;
   startMoney: number;
+  /** Minutes of play after which rents start to rise, or null for never. Brings a game without a clock to an end. */
+  riseAfter?: number | null;
 }
 
 export interface Player {
@@ -25,6 +34,8 @@ export interface Player {
   wait: number;
   qabzaUsed: boolean;
   trades: number;
+  /** The round from which this player may start a trade again. */
+  tradeFrom?: number;
   /** Back-to-back rents received. */
   streak: number;
   /** Effects waiting for this player's next throw, rent or visitor. */
@@ -55,6 +66,28 @@ export interface TradeOffer {
   left: number;
 }
 
+/** One place for sale to everybody. The highest bid when time runs out gets it. */
+export interface Auction {
+  from: string;
+  place: string;
+  /** The lowest first bid. */
+  floor: number;
+  best: { who: string; amount: number } | null;
+  /** Players who do not want it. */
+  passed: string[];
+  /** Milliseconds until it is decided. Every bid adds a little time. */
+  left: number;
+  /** Milliseconds until it is decided whatever happens, so nobody can hold up the game. */
+  most: number;
+}
+
+/** What the money is owed for. `all` means it is shared equally between these players. */
+export interface Debt {
+  why: 'rent' | 'fine' | 'card';
+  place?: string;
+  all?: string[];
+}
+
 /** What the game is waiting for. Exactly one at a time, and only `who` can answer it. */
 export type Ask =
   | { ask: 'roll'; who: string; choose: boolean }
@@ -62,9 +95,9 @@ export type Ask =
   | { ask: 'paper'; who: string }
   | { ask: 'pick'; who: string; amount: number; from: string[] }
   /** Owes more than they have. Sell something, or go out if nothing is left. */
-  | { ask: 'raise'; who: string; owed: number; to: string | null }
-  /** End of the turn. Each list holds places that can be used right now. */
-  | { ask: 'end'; who: string; upgrades: string[]; qabza: string[] }
+  | { ask: 'raise'; who: string; owed: number; to: string | null; debt?: Debt }
+  /** End of the turn. Each list holds places that can be used right now. `sell` was bought this turn and may be sold on at once. */
+  | { ask: 'end'; who: string; upgrades: string[]; qabza: string[]; sell?: string }
   /** Both phones throw. `rolls` fills in as they do. */
   | { ask: 'duel'; who: string; owner: string; place: string; rolls: Record<string, number | null> }
   | { ask: 'over'; who: null };
@@ -78,6 +111,7 @@ export interface Rank {
 export interface GameState {
   rng: number;
   board: string;
+  shape: BoardShape;
   tiles: Tile[];
   /** One dice look per city for this game. The thrower uses the look of the city they stand in. */
   dice: Record<CityId, DiceSkinId>;
@@ -90,17 +124,34 @@ export interface GameState {
   round: number;
   /** Upgrades already done this turn. Only one is allowed. */
   upgraded: boolean;
+  /** Trades and auctions started this turn, by anyone. The clock stops for each one, so only MAX_OFFERS are allowed. */
+  offers?: number;
+  /** The place bought this turn. */
+  bought?: string | null;
   ask: Ask;
+  /** Never open together with an auction. */
   trade: TradeOffer | null;
+  auction?: Auction | null;
   /** The lights are out until this round. */
   darkUntil: number | null;
+  /** Whose turn (index into `players`) in round `darkUntil` brings the light back, so it is always one full round. */
+  darkTurn?: number;
+  /** Players who are out, first one out first. Used for the final ranking. */
+  gone?: string[];
   /** Playing time left in milliseconds, or null when there is no clock. */
   left: number | null;
+  /** Time played so far in milliseconds, without pauses and trades. */
+  played?: number;
+  /** Mehngai: how many percent higher all rents are now. Changes only between rounds. */
+  rise?: number;
   paused: boolean;
   ranking: Rank[] | null;
 }
 /** What everyone may see. */
-export type GameView = Omit<GameState, 'rng'>;
+export type GameView = Omit<GameState, 'rng'> & {
+  /** Players whose trade waits for a good moment. Filled in by the TV, not by the rules. */
+  lined?: string[];
+};
 
 export type Reaction = 'tamatar' | 'phool' | 'taali' | 'chappal';
 
@@ -118,6 +169,13 @@ export type Action =
   | { a: 'done' }
   | { a: 'offer'; to: string; give: Basket; get: Basket }
   | { a: 'answer'; yes: boolean }
+  /** Puts one place up for sale to everybody. */
+  | { a: 'auction'; place: string; floor: number }
+  | { a: 'bid'; amount: number }
+  | { a: 'pass' }
+  /** The seller takes the best bid without waiting. */
+  | { a: 'sold' }
+  /** Takes back an offer, or an auction nobody has bid in. */
   | { a: 'withdraw' };
 
 /** Under 1,000, under 4,000, and everything above. */
@@ -156,7 +214,20 @@ export type GameEvent =
   | { e: 'qabzaEnd'; who: string; owner: string; place: string; won: boolean; rolls: Record<string, number> }
   | { e: 'offer'; trade: TradeOffer }
   | { e: 'offerEnd'; trade: TradeOffer; how: 'done' | 'refused' | 'timeout' | 'withdrawn' }
+  | { e: 'auction'; auction: Auction }
+  /** `auction` already holds this bid. */
+  | { e: 'bid'; who: string; amount: number; auction: Auction }
+  | { e: 'auctionEnd'; auction: Auction; how: 'sold' | 'nobody' | 'withdrawn' }
   | { e: 'broke'; who: string; owed: number }
-  | { e: 'bankrupt'; who: string }
+  /** Out of the game: what they had is gone. `left` when they were removed and did not go broke. */
+  | { e: 'bankrupt'; who: string; left?: boolean }
   | { e: 'fiveLeft' }
+  /** All rents went up, between two rounds. `percent` is the total above normal. */
+  | { e: 'mehngai'; percent: number; first: boolean }
   | { e: 'over'; ranking: Rank[] };
+
+/**
+ * Why a request was refused. `step` means not now, `place` means that place cannot be used for this.
+ * For trades: `limit` is no trades left in this game, `soon` is still resting, `busy` is enough trades for this turn.
+ */
+export type Why = 'bad' | 'who' | 'over' | 'paused' | 'turn' | 'step' | 'money' | 'place' | 'trade' | 'off' | 'limit' | 'soon' | 'busy' | 'empty';
