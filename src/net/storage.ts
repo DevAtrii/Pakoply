@@ -23,6 +23,9 @@ export interface SavedScreen {
 export const loadScreen = () => read<SavedScreen>('pakoply.screen');
 export const saveScreen = (room: RoomSnapshot) => write('pakoply.screen', { at: Date.now(), room });
 
+/** `crypto.randomUUID` is missing on plain http, which is how phones reach a laptop during local play. */
+const newToken = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+
 export interface PhoneMemory {
   token: string;
   name?: string;
@@ -32,7 +35,7 @@ export interface PhoneMemory {
 export function phoneMemory(): PhoneMemory {
   const saved = read<PhoneMemory>('pakoply.phone');
   if (saved?.token) return saved;
-  const fresh = { token: crypto.randomUUID() };
+  const fresh = { token: newToken() };
   write('pakoply.phone', fresh);
   return fresh;
 }

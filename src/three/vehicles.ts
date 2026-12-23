@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RATE } from '../content/motion';
 import type { VehicleId } from '../content/vehicles';
 
 /**
@@ -248,7 +249,7 @@ const builders: Record<VehicleId, (body: THREE.Group) => Animate> = {
     const wheels = [-0.6, 0.62].flatMap((x) => [0.4, -0.4].map((z) => wheel(body, 0.25, 0.13, [x, 0.25, z], STEEL)));
     const smoke = puffs(body, '#565f5e', [-1.1, 0.3, -0.2], [-0.8, 0.5, 0], 0.15, 8);
     return (t, go, dt) => {
-      const beat = (t * 1.7) % 1;
+      const beat = (t * RATE.gaari) % 1;
       const bang = beat < 0.28 ? Math.sin((beat / 0.28) * Math.PI) : 0;
       body.position.y = bang * 0.26 * go;
       body.rotation.z = -bang * 0.16 * go;
@@ -307,7 +308,7 @@ const builders: Record<VehicleId, (body: THREE.Group) => Animate> = {
       return ear;
     });
     return (t, go, dt) => {
-      const beat = (t * 0.95) % 1;
+      const beat = (t * RATE.gadha) % 1;
       const kick = beat > 0.62 ? Math.sin(((beat - 0.62) / 0.38) * Math.PI) : 0;
       const walk = beat <= 0.62 ? 1 : 0.15;
       donkey.body.rotation.z = -kick * 0.42 * go;
@@ -336,7 +337,7 @@ const builders: Record<VehicleId, (body: THREE.Group) => Animate> = {
     const quilt = box(frame, [0.66, 0.12, 0.9], COBALT, [0.5, 0.12, 0]);
     return (t, go, dt) => {
       straps.forEach((strap, index) => (strap.position.y = 0.03 + Math.sin(t * 10 - index * 0.7) * 0.11 * go));
-      const bounce = Math.abs(Math.sin(t * 5));
+      const bounce = Math.abs(Math.sin(t * RATE.charpai * Math.PI));
       bolster.position.y = 0.2 + bounce * 0.62 * go;
       bolster.rotation.z = -t * 5 * (go > 0.5 ? 1 : 0);
       quilt.position.y = 0.12 + Math.sin(t * 10 - 5) * 0.1 * go;
@@ -358,7 +359,7 @@ const builders: Record<VehicleId, (body: THREE.Group) => Animate> = {
     });
     return (t, go) => {
       pair.forEach((shoe, index) => {
-        const phase = (t * 1.9 + index * 0.5) % 1;
+        const phase = (t * RATE.chappal + index * 0.5) % 1;
         const air = phase < 0.6 ? phase / 0.6 : 1;
         shoe.position.y = 0.12 + Math.sin(air * Math.PI) * 0.8 * go;
         shoe.position.x = (air < 1 ? -0.24 + air * 0.48 : 0.24 - ((phase - 0.6) / 0.4) * 0.48) * go;
@@ -397,7 +398,7 @@ const builders: Record<VehicleId, (body: THREE.Group) => Animate> = {
     const steam = puffs(pot, '#ffffff', [0, 1.3, 0], [-0.35, 0.95, 0], 0.13, 9);
     const jet = puffs(pot, '#ffffff', [0, 0.02, 0], [0, -0.45, 0], 0.17, 6);
     return (t, go, dt) => {
-      const beat = (t * 1.35) % 1;
+      const beat = (t * RATE.cooker) % 1;
       const launch = beat > 0.5 ? Math.sin(((beat - 0.5) / 0.5) * Math.PI) : 0;
       const pressure = beat <= 0.5 ? beat * 2 : 0;
       pot.position.set(Math.sin(t * 55) * 0.045 * pressure * go, launch * 0.8 * go, Math.cos(t * 47) * 0.045 * pressure * go);
@@ -421,7 +422,7 @@ const builders: Record<VehicleId, (body: THREE.Group) => Animate> = {
     put(goat.head, new THREE.ConeGeometry(0.09, 0.42, 5), CREAM, [0.4, 0.04, 0], [Math.PI, 0, 0.15]);
     for (const z of [-0.14, 0.14]) box(goat.head, [0.05, 0.2, 0.05], '#c98148', [0.12, 0.46, z], [z * 7, 0, 0.5]);
     return (t, go) => {
-      const phase = (t * 1.5) % 1;
+      const phase = (t * RATE.markhor) % 1;
       const air = Math.sin(phase * Math.PI);
       goat.body.position.y = air * 0.95 * go;
       goat.body.rotation.z = Math.cos(phase * Math.PI) * 0.45 * go;

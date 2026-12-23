@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Engine } from '../audio/engine';
 import { VEHICLES, type VehicleId } from '../content/vehicles';
 import { addLights, disposeVehicle, makeVehicle, type Vehicle3D } from './vehicles';
 
@@ -35,7 +36,9 @@ export class Showroom {
   private scene = new THREE.Scene();
   private eye = camera(1);
   private vehicle: Vehicle3D | null = null;
+  private engine: Engine | null = null;
   private go = 0;
+  private loud = 0;
   private until = 0;
   private last = 0;
   driving = false;
@@ -49,17 +52,20 @@ export class Showroom {
 
   show(id: VehicleId): void {
     if (this.vehicle) disposeVehicle(this.vehicle);
+    this.engine?.stop();
     this.vehicle = makeVehicle(id);
+    this.engine = new Engine(id);
     this.scene.add(this.vehicle.root);
     this.rev();
   }
 
   rev(): void {
-    this.until = this.last + 2.4;
+    this.until = performance.now() / 1000 + 2.4;
   }
 
   stop(): void {
     this.renderer.setAnimationLoop(null);
+    this.engine?.stop();
     if (this.vehicle) disposeVehicle(this.vehicle);
     this.renderer.dispose();
     this.renderer.forceContextLoss();
@@ -78,6 +84,9 @@ export class Showroom {
     }
     this.go += ((this.driving || now < this.until ? 1 : 0) - this.go) * Math.min(1, dt * 6);
     this.vehicle?.update(now, this.go < 0.01 ? 0 : this.go, dt);
+    // A waiting player's vehicle keeps moving, but the noise stops after each rev.
+    this.loud += ((now < this.until ? 1 : 0) - this.loud) * Math.min(1, dt * 7);
+    this.engine?.update(now, this.loud);
     this.renderer.render(this.scene, this.eye);
   }
 }

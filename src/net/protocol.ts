@@ -46,4 +46,9 @@ export const cleanCode = (raw: string): string => raw.toUpperCase().replace(/[^A
 
 export const peerIdFor = (code: string): string => `pakoply-room-${code.toLowerCase()}`;
 
-export const joinLink = (code: string): string => `${location.origin}${location.pathname}#/j/${code}`;
+/** During local play the TV is often opened as localhost, which a phone cannot reach. */
+export function joinLink(code: string): string {
+  const here = new URL(location.href);
+  if (['localhost', '127.0.0.1'].includes(here.hostname) && __LAN_ADDRESS__) here.hostname = __LAN_ADDRESS__;
+  return `${here.origin}${here.pathname}#/j/${code}`;
+}

@@ -22,7 +22,9 @@
   });
   $effect(() => room?.show(id));
   $effect(() => {
-    if (room) room.driving = driving;
+    if (!room) return;
+    room.driving = driving;
+    if (driving) room.rev();
   });
 </script>
 
