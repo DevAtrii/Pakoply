@@ -1,6 +1,6 @@
 import Peer, { type DataConnection } from 'peerjs';
 import { iceConfig } from './ice';
-import { isMessage, peerIdFor, type Refusal, type ToHost, type ToPhone } from './protocol';
+import { isMessage, peerIdFor, type Refusal, type ToHost, type ToPhone, type TvState } from './protocol';
 import type { RoomView, Route } from './room';
 import { phoneMemory, rememberPhone } from './storage';
 
@@ -17,6 +17,7 @@ export class RoomClient {
   you: string | null = null;
   rtt: number | null = null;
   route: Route = 'unknown';
+  tv: TvState = { full: 'off', focus: '' };
 
   private peer: Peer | null = null;
   private conn: DataConnection | null = null;
@@ -40,6 +41,19 @@ export class RoomClient {
       if (this.status === 'joined' && Date.now() - this.heard > SILENT_AFTER) this.again();
     }, 1000);
     this.dial();
+  }
+
+  /** For someone the host removed. Blocked phones are refused again. */
+  rejoin(): void {
+    clearInterval(this.watchdog);
+    this.stopped = false;
+    this.refusal = null;
+    this.room = null;
+    this.you = null;
+    this.tries = 0;
+    this.status = 'connecting';
+    this.changed();
+    this.start();
   }
 
   stop(): void {
@@ -101,6 +115,8 @@ export class RoomClient {
       rememberPhone({ lastCode: this.code });
     } else if (message.t === 'room') {
       this.room = message.room;
+    } else if (message.t === 'tv') {
+      this.tv = message.tv;
     } else if (message.t === 'no') {
       this.refusal = message.why;
       this.status = 'refused';

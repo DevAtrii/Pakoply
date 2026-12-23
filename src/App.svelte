@@ -3,6 +3,7 @@
   import Landing from './phone/Landing.svelte';
   import Phone from './phone/Phone.svelte';
   import Screen from './screen/Screen.svelte';
+  import Garage from './ui/Garage.svelte';
 
   let hash = $state(location.hash);
   const code = $derived(hash.startsWith('#/j/') ? cleanCode(hash.slice(4)) : '');
@@ -13,6 +14,8 @@
 
 {#if code.length === 4}
   {#key code}<Phone {code} />{/key}
+{:else if hash === '#/garage'}
+  <Garage />
 {:else if hash === '#/screen' || (hash !== '#/join' && !handheld)}
   <Screen />
 {:else}

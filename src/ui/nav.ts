@@ -1,9 +1,12 @@
 import type { PadKey } from '../net/protocol';
 
-/** Moves focus to the nearest control in that direction. Used by the phone pad and by TV remotes. */
-export function moveFocus(key: PadKey, root: ParentNode = document): void {
-  const items = [...root.querySelectorAll<HTMLElement>('[data-nav]')].filter(
-    (item) => item.offsetParent !== null && !(item as HTMLButtonElement).disabled && getComputedStyle(item).pointerEvents !== 'none',
+/**
+ * Moves focus to the nearest control in that direction. Used by the phone console and by TV remotes.
+ * `data-nav="local"` marks controls that would cut the phone off, so only someone at the TV can reach them.
+ */
+export function moveFocus(key: PadKey, fromPhone = false): void {
+  const items = [...document.querySelectorAll<HTMLElement>('[data-nav]')].filter(
+    (item) => !(fromPhone && item.dataset.nav === 'local') && item.offsetParent !== null && !(item as HTMLButtonElement).disabled && getComputedStyle(item).pointerEvents !== 'none',
   );
   const current = document.activeElement as HTMLElement | null;
   if (key === 'ok') return current && items.includes(current) ? current.click() : items[0]?.focus();
@@ -27,6 +30,12 @@ export function moveFocus(key: PadKey, root: ParentNode = document): void {
   }
   best?.focus();
   best?.scrollIntoView({ block: 'nearest' });
+}
+
+/** Name of the highlighted control, for the phone's display. */
+export function focusLabel(): string {
+  const item = document.activeElement as HTMLElement | null;
+  return item?.matches('[data-nav]') ? (item.getAttribute('aria-label') ?? item.textContent ?? '').trim() : '';
 }
 
 const KEYS: Record<string, PadKey> = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };

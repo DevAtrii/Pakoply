@@ -1,6 +1,6 @@
 import Peer, { type DataConnection } from 'peerjs';
 import { iceConfig } from './ice';
-import { isMessage, newCode, peerIdFor, type PadKey, type ToHost, type ToPhone } from './protocol';
+import { isMessage, newCode, peerIdFor, type PadKey, type Refusal, type ToHost, type ToPhone, type TvCommand, type TvState } from './protocol';
 import { Room, type Route, type Seat } from './room';
 import { readRoute } from './route';
 import { loadScreen, saveScreen } from './storage';
@@ -19,6 +19,7 @@ interface Link {
 export interface HostEvents {
   changed(): void;
   pad(key: PadKey): void;
+  command(run: TvCommand): void;
   joined(seat: Seat, rejoined: boolean, first: boolean): void;
   farAway(seat: Seat): void;
   started(): void;
@@ -28,6 +29,7 @@ export interface HostEvents {
 export class RoomHost {
   room: Room;
   status: 'opening' | 'open' | 'offline' = 'opening';
+  private tv: TvState = { full: 'off', focus: '' };
   private links = new Map<string, Link>();
   private peer: Peer | null = null;
   private tries = 0;
@@ -41,11 +43,12 @@ export class RoomHost {
     if (saved && Date.now() - saved.at < SEATS_KEPT_FOR) {
       this.room = Room.restore(saved.room, Date.now());
     } else {
-      // A new sitting on the same screen: same code, same admin phone, same settings, empty seats.
+      // A new sitting on the same screen: same code, same admin phone, same settings and blocks, empty seats.
       this.room = new Room(saved?.room.code ?? newCode());
       if (saved) {
         this.room.rememberedAdmin = saved.room.rememberedAdmin;
         this.room.settings = saved.room.settings;
+        this.room.blocked = saved.room.blocked ?? [];
       }
     }
   }
@@ -181,12 +184,30 @@ export class RoomHost {
       this.events.pad(message.key);
       return;
     }
+    if (message.t === 'tv') {
+      this.events.command(message.run);
+      return;
+    }
     if (message.t === 'settings' && typeof message.patch === 'object' && message.patch !== null) this.changeSettings(message.patch);
-    if (message.t === 'remove') this.remove(message.id);
+    if (message.t === 'remove') this.sendAway(this.room.remove(message.id), 'removed');
+    if (message.t === 'block') this.sendAway(this.room.block(message.id), 'blocked');
+    if (message.t === 'unblock') this.room.unblock(message.id);
     if (message.t === 'forget') this.room.forgetAdmin();
     if (message.t === 'start') this.start();
     if (message.t === 'lobby') this.lobby();
     this.publish();
+  }
+
+  /** Keeps the host's phone in step with what the TV shows. */
+  setTv(patch: Partial<TvState>): void {
+    this.tv = { ...this.tv, ...patch };
+    this.sendTv();
+  }
+
+  private sendTv(): void {
+    const admin = this.room.seats.find((seat) => seat.id === this.room.adminId);
+    const link = admin && this.links.get(admin.token);
+    if (link) this.send(link.conn, { t: 'tv', tv: this.tv });
   }
 
   /** Shared by the admin's phone and by anyone using the screen directly. */
@@ -195,16 +216,14 @@ export class RoomHost {
     this.publish();
   }
 
-  remove(id: string): void {
-    const seat = this.room.remove(id);
+  private sendAway(seat: Seat | undefined, why: Refusal): void {
     if (!seat) return;
     const link = this.links.get(seat.token);
     this.links.delete(seat.token);
     if (link) {
-      this.send(link.conn, { t: 'no', why: 'removed' });
+      this.send(link.conn, { t: 'no', why });
       setTimeout(() => link.conn.close(), 300);
     }
-    this.publish();
   }
 
   start(): void {
@@ -249,6 +268,7 @@ export class RoomHost {
     saveScreen(this.room.snapshot());
     const room = this.room.view();
     for (const link of this.links.values()) this.send(link.conn, { t: 'room', room });
+    this.sendTv();
     this.events.changed();
   }
 

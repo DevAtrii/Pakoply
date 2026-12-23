@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Settings } from '../net/room';
-  let { settings, change }: { settings: Settings; change: (patch: Partial<Settings>) => void } = $props();
+  /** `live`: a game is running, so only comfort settings are offered. */
+  let { settings, change, live = false }: { settings: Settings; change: (patch: Partial<Settings>) => void; live?: boolean } = $props();
 
   const LENGTHS = [20, 40, 60, 90, 120, null];
   const LIMITS = [1, 3, 5, 10, null];
@@ -22,14 +23,16 @@
 {/snippet}
 
 <div class="panel">
-  {@render dial('Game time', settings.minutes === null ? 'Till broke' : `${settings.minutes} min`, (by) => change({ minutes: step(LENGTHS, settings.minutes, by) }))}
-  {@render dial('Start cash', `Rs ${settings.startMoney.toLocaleString('en')}`, (by) => change({ startMoney: settings.startMoney + by * 5000 }))}
-  {@render flip('Trades', settings.trades, (trades) => change({ trades }))}
-  {@render dial('Trades each', settings.tradeLimit === null ? 'No limit' : `${settings.tradeLimit}`, (by) => change({ tradeLimit: step(LIMITS, settings.tradeLimit, by) }), !settings.trades)}
-  {@render flip('Board on phones', settings.boardOnPhones, (boardOnPhones) => change({ boardOnPhones }))}
-  {@render flip('Funny voices', settings.voices, (voices) => change({ voices }))}
   {@render dial('Board size', `${settings.boardScale}%`, (by) => change({ boardScale: settings.boardScale + by * 10 }))}
   {@render dial('Text size', `${settings.textScale}%`, (by) => change({ textScale: settings.textScale + by * 10 }))}
+  {@render flip('Funny voices', settings.voices, (voices) => change({ voices }))}
+  {#if !live}
+    {@render dial('Game time', settings.minutes === null ? 'Till broke' : `${settings.minutes} min`, (by) => change({ minutes: step(LENGTHS, settings.minutes, by) }))}
+    {@render dial('Start cash', `Rs ${settings.startMoney.toLocaleString('en')}`, (by) => change({ startMoney: settings.startMoney + by * 5000 }))}
+    {@render flip('Trades', settings.trades, (trades) => change({ trades }))}
+    {@render dial('Trades each', settings.tradeLimit === null ? 'No limit' : `${settings.tradeLimit}`, (by) => change({ tradeLimit: step(LIMITS, settings.tradeLimit, by) }), !settings.trades)}
+    {@render flip('Board on phones', settings.boardOnPhones, (boardOnPhones) => change({ boardOnPhones }))}
+  {/if}
 </div>
 
 <style>

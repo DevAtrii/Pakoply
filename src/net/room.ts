@@ -48,7 +48,16 @@ export interface Seat {
   offlineSince: number | null;
 }
 
-export type SeatView = Omit<Seat, 'token' | 'offlineSince'> & { admin: boolean };
+/** `owner` is the phone this screen remembers as its host. It cannot be blocked. */
+export type SeatView = Omit<Seat, 'token' | 'offlineSince'> & { admin: boolean; owner: boolean };
+
+/** A phone that may not come back until the host unblocks it. */
+export interface Blocked {
+  id: string;
+  token: string;
+  name: string;
+  vehicle: VehicleId;
+}
 
 export interface RoomView {
   code: string;
@@ -56,6 +65,7 @@ export interface RoomView {
   seats: SeatView[];
   settings: Settings;
   canStart: boolean;
+  blocked: Omit<Blocked, 'token'>[];
 }
 
 export interface RoomSnapshot {
@@ -64,13 +74,13 @@ export interface RoomSnapshot {
   seats: Seat[];
   adminId: string | null;
   rememberedAdmin: string | null;
-  removed: string[];
+  blocked: Blocked[];
   settings: Settings;
 }
 
 export type JoinResult =
   | { ok: true; seat: Seat; rejoined: boolean }
-  | { ok: false; why: 'full' | 'started' | 'removed' };
+  | { ok: false; why: 'full' | 'started' | 'blocked' };
 
 const between = (value: unknown, min: number, max: number, fallback: number): number =>
   typeof value === 'number' && Number.isFinite(value) ? Math.min(max, Math.max(min, Math.round(value))) : fallback;
@@ -101,7 +111,7 @@ export class Room {
   adminId: string | null = null;
   rememberedAdmin: string | null = null;
   settings: Settings = { ...DEFAULT_SETTINGS };
-  private removed = new Set<string>();
+  blocked: Blocked[] = [];
 
   constructor(code: string) {
     this.code = code;
@@ -113,7 +123,7 @@ export class Room {
     room.adminId = saved.adminId;
     room.rememberedAdmin = saved.rememberedAdmin;
     room.settings = cleanSettings(saved.settings, DEFAULT_SETTINGS);
-    room.removed = new Set(saved.removed);
+    room.blocked = saved.blocked ?? [];
     // Every phone has to reconnect after a screen refresh, so give them all a fresh grace period.
     room.seats = saved.seats.map((seat) => ({ ...seat, online: false, offlineSince: now }));
     return room;
@@ -126,7 +136,7 @@ export class Room {
       seats: this.seats.map((seat) => ({ ...seat })),
       adminId: this.adminId,
       rememberedAdmin: this.rememberedAdmin,
-      removed: [...this.removed],
+      blocked: this.blocked.map((item) => ({ ...item })),
       settings: { ...this.settings },
     };
   }
@@ -137,7 +147,12 @@ export class Room {
       phase: this.phase,
       settings: { ...this.settings },
       canStart: this.canStart(),
-      seats: this.seats.map(({ token: _token, offlineSince: _since, ...seat }) => ({ ...seat, admin: seat.id === this.adminId })),
+      seats: this.seats.map(({ token: _token, offlineSince: _since, ...seat }) => ({
+        ...seat,
+        admin: seat.id === this.adminId,
+        owner: _token === this.rememberedAdmin,
+      })),
+      blocked: this.blocked.map(({ token: _token, ...item }) => item),
     };
   }
 
@@ -151,7 +166,7 @@ export class Room {
   }
 
   join(token: string, wants: { name?: unknown; vehicle?: unknown }): JoinResult {
-    if (this.removed.has(token)) return { ok: false, why: 'removed' };
+    if (this.blocked.some((item) => item.token === token)) return { ok: false, why: 'blocked' };
 
     const known = this.byToken(token);
     if (known) {
@@ -207,12 +222,27 @@ export class Room {
     if (typeof patch.ready === 'boolean') seat.ready = patch.ready;
   }
 
+  /** Frees the seat. That phone may join again. */
   remove(id: string): Seat | undefined {
     const seat = this.seats.find((item) => item.id === id);
     if (!seat || id === this.adminId) return undefined;
-    this.removed.add(seat.token);
     this.seats = this.seats.filter((item) => item !== seat);
     return seat;
+  }
+
+  /** Frees the seat and keeps that phone out, even in later games, until it is unblocked. */
+  block(id: string): Seat | undefined {
+    if (this.seats.find((item) => item.id === id)?.token === this.rememberedAdmin) return undefined;
+    const seat = this.remove(id);
+    if (!seat) return undefined;
+    let n = 1;
+    while (this.blocked.some((item) => item.id === `b${n}`)) n += 1;
+    this.blocked.push({ id: `b${n}`, token: seat.token, name: seat.name, vehicle: seat.vehicle });
+    return seat;
+  }
+
+  unblock(id: string): void {
+    this.blocked = this.blocked.filter((item) => item.id !== id);
   }
 
   changeSettings(patch: Partial<Settings>): void {

@@ -66,11 +66,30 @@ describe('crown', () => {
     expect(restored.isAdmin('t0')).toBe(true);
   });
 
-  it('can remove others but not itself, and removed phones stay out', () => {
+  it('can remove others but not itself, and removed phones may come back', () => {
     const room = filled(2);
     expect(room.remove('p1')).toBeUndefined();
     expect(room.remove('p2')?.token).toBe('t1');
-    expect(room.join('t1', {})).toEqual({ ok: false, why: 'removed' });
+    expect(room.join('t1', {})).toMatchObject({ ok: true, rejoined: false });
+  });
+
+  it('keeps blocked phones out, across a refresh too, until they are unblocked', () => {
+    const room = filled(2);
+    expect(room.block('p1')).toBeUndefined();
+    expect(room.block('p2')?.token).toBe('t1');
+    const restored = Room.restore(JSON.parse(JSON.stringify(room.snapshot())), 0);
+    expect(restored.join('t1', {})).toEqual({ ok: false, why: 'blocked' });
+    expect(JSON.stringify(restored.view())).not.toContain('"t1"');
+    restored.unblock(restored.view().blocked[0].id);
+    expect(restored.join('t1', {})).toMatchObject({ ok: true });
+  });
+
+  it('never lets a stand-in host block the phone that owns this screen', () => {
+    const room = filled(2);
+    room.drop('t0', 0);
+    room.tick(CROWN_GRACE_MS + 1);
+    expect(room.isAdmin('t1')).toBe(true);
+    expect(room.block('p1')).toBeUndefined();
   });
 });
 
