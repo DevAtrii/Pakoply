@@ -1,0 +1,13 @@
+#!/bin/sh
+# Blocks commits that contain keys, personal emails, private links or local paths.
+bad_files=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '(^|/)(\.env($|\.)|\.private/)|\.(pem|key|p12)$' | grep -v '\.env\.example$')
+pattern='sk_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9_-]{20,}|xi-api-key|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|BEGIN [A-Z ]*PRIVATE KEY|oobCode=|@gmail\.com|/Users/[a-z]'
+added=$(git diff --cached -U0 --diff-filter=ACMR -- . ':!.githooks/pre-commit' ':!package-lock.json' | grep -E '^\+' | grep -v '^+++')
+hits=$(printf '%s\n' "$added" | grep -cE "$pattern")
+if [ -s .private/blocklist ]; then
+  hits=$((hits + $(printf '%s\n' "$added" | grep -cFf .private/blocklist)))
+fi
+if [ -n "$bad_files" ] || [ "$hits" -gt 0 ]; then
+  echo "Commit blocked: $hits sensitive line(s) found. Files: ${bad_files:-none by name}"
+  exit 1
+fi

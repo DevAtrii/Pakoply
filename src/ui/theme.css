@@ -1,0 +1,54 @@
+:root {
+  --ink: #0f2322;
+  --ink-2: #183432;
+  --ink-3: #24504c;
+  --cream: #fff3da;
+  --marigold: #f7a81b;
+  --vermilion: #e4382b;
+  --parrot: #1fa35a;
+  --cobalt: #2a5bd7;
+  --rani: #e5408b;
+  --display: 'Bowlby One', system-ui, sans-serif;
+  --body: 'Baloo 2', system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body {
+  background: var(--ink);
+  color: var(--cream);
+  font: 500 1rem/1.3 var(--body);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+button:disabled { cursor: default; opacity: 0.45; }
+:focus-visible { outline: 4px solid var(--marigold); outline-offset: 4px; }
+
+/* Raised painted-metal button. The lip collapses on press. */
+.slab {
+  --face: var(--parrot);
+  --lip: color-mix(in srgb, var(--face) 55%, black);
+  background: var(--face);
+  color: #fff;
+  font-weight: 800;
+  border-radius: 18px;
+  padding: 0.7em 1.2em 0.6em;
+  box-shadow: 0 7px 0 var(--lip);
+  transition: transform 80ms, box-shadow 80ms;
+}
+.slab:active:not(:disabled) { transform: translateY(6px); box-shadow: 0 1px 0 var(--lip); }
+
+/* Hand-cut reflective tape, as used along truck bodies. */
+.tape {
+  height: 18px;
+  background:
+    conic-gradient(from 135deg at 50% 0, var(--marigold) 90deg, transparent 0) 0 0 / 18px 9px repeat-x,
+    conic-gradient(from -45deg at 50% 100%, var(--rani) 90deg, transparent 0) 9px 9px / 18px 9px repeat-x,
+    var(--vermilion);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+}

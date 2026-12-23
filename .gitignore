@@ -3,5 +3,12 @@ dist/
 .env
 .env.*
 !.env.example
-.DS_Store
+.private/
+*.pem
+*.key
 *.log
+.DS_Store
+.claude/
+test-results/
+playwright-report/
+tools/audition/takes/
