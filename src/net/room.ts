@@ -17,6 +17,8 @@ export interface Settings {
   boardOnPhones: boolean;
   startMoney: number;
   voices: boolean;
+  /** Background music. Each phone can also turn it off for itself. */
+  music: boolean;
   /** 'random' or a board id. */
   board: string;
   boardScale: number;
@@ -31,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   boardOnPhones: true,
   startMoney: 25_000,
   voices: true,
+  music: true,
   board: 'random',
   boardScale: 100,
   textScale: 100,
@@ -250,7 +253,7 @@ export class Room {
     // Rules are fixed once play starts. Comfort settings can still change.
     this.settings =
       this.phase === 'playing'
-        ? { ...this.settings, boardScale: next.boardScale, textScale: next.textScale, volume: next.volume, voices: next.voices }
+        ? { ...this.settings, boardScale: next.boardScale, textScale: next.textScale, volume: next.volume, voices: next.voices, music: next.music }
         : next;
   }
 
